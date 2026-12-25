@@ -4,7 +4,7 @@ import { createGeminiResearcher, groundedSources, guardMcpPublicSaas } from '../
 import { getResearchConfig } from '../server/provider';
 import { researchErrorMessage } from '../server/errors';
 import { library } from '../shared/library';
-import { applyVerification, claimsToVerify } from '../server/verification';
+import { applyVerification, claimsToVerify, isProviderSource } from '../server/verification';
 
 const allSupported = (guide: typeof library[number]) => ({ verdicts: claimsToVerify(guide).map((c) => ({ path: c.path, supported: true, reason: 'Fixture excerpt supports claim.', evidenceQuote: 'Fixture excerpt supports claim.' })) });
 
@@ -129,11 +129,11 @@ test('Gemini fixture flow uses search, structured synthesis and provenance valid
     { app: 'GitHub', scenario: 'Public SaaS', useCase: '' },
     () => {},
   );
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
   assert.deepEqual(calls[0].tools, [{ google_search: {} }]);
   assert.equal(calls[1].generationConfig.responseMimeType, 'application/json');
   assert.ok(calls[1].generationConfig.responseJsonSchema.properties.steps);
-  assert.ok(calls[2].generationConfig.responseJsonSchema.properties.verdicts);
+  assert.match(result.validation, /downgraded/);
   assert.equal(result.origin, 'live');
   assert.match(result.validation, /Gemini/);
   assert.equal(result.searchSuggestionsHtml, '<div>Google search suggestions</div>');
@@ -174,4 +174,21 @@ test('Gemini free-tier quota error is actionable, sanitized, and not retried', a
     assert.doesNotMatch(researchErrorMessage(error), /private error detail/);
   }
   assert.equal(count, 1);
+});
+
+test('verification requires a matching provider domain as well as a quoted excerpt', () => {
+  assert.equal(isProviderSource('https://docs.linear.app/oauth', 'linear.app'), true);
+  assert.equal(isProviderSource('https://linear.app.example.org/oauth', 'linear.app'), false);
+  assert.equal(isProviderSource('https://docs.linear.app/oauth', ''), false);
+  const guide = structuredClone(library[0]);
+  const source = guide.sources[0];
+  source.url = 'https://third-party.example/oauth';
+  guide.approval = { text: 'An owner must approve.', evidence: 'documented', sourceIds: [source.id] };
+  const verdicts = [{ path: 'approval', supported: true, reason: 'Fixture', evidenceQuote: 'An owner must approve.' }];
+  applyVerification(guide, { verdicts }, new Map([[source.url, 'An owner must approve.']]), 'linear.app');
+  assert.equal(guide.approval.evidence, 'unverified');
+  source.url = 'https://linear.app/oauth';
+  guide.approval = { text: 'An owner must approve.', evidence: 'documented', sourceIds: [source.id] };
+  applyVerification(guide, { verdicts }, new Map([[source.url, 'An owner must approve.']]), 'linear.app');
+  assert.equal(guide.approval.evidence, 'documented');
 });
