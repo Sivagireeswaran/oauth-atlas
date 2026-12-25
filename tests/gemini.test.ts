@@ -133,7 +133,7 @@ test('Gemini fixture flow uses search, structured synthesis and provenance valid
   assert.deepEqual(calls[0].tools, [{ google_search: {} }]);
   assert.equal(calls[1].generationConfig.responseMimeType, 'application/json');
   assert.ok(calls[1].generationConfig.responseJsonSchema.properties.steps);
-  assert.match(result.validation, /downgraded/);
+  assert.match(result.validation, /Verification unavailable/);
   assert.equal(result.origin, 'live');
   assert.match(result.validation, /Gemini/);
   assert.equal(result.searchSuggestionsHtml, '<div>Google search suggestions</div>');
@@ -191,4 +191,35 @@ test('verification requires a matching provider domain as well as a quoted excer
   guide.approval = { text: 'An owner must approve.', evidence: 'documented', sourceIds: [source.id] };
   applyVerification(guide, { verdicts }, new Map([[source.url, 'An owner must approve.']]), 'linear.app');
   assert.equal(guide.approval.evidence, 'documented');
+});
+
+test('verification failures preserve a clearly unverified draft and retry temporary errors once', async () => {
+  for (const failure of ['unavailable', 'incomplete'] as const) {
+    const guide = structuredClone(library[0]);
+    let verificationCalls = 0;
+    const fakeFetch: typeof fetch = async (url, init) => {
+      const target = String(url);
+      if (target.includes('api.tavily.com')) {
+        return Response.json({ results: guide.sources.map((s) => ({
+          url: s.url, title: s.title, content: s.note,
+        })) });
+      }
+      if (target.includes('managed-auth.md')) return new Response('');
+      const body = JSON.parse(String(init?.body));
+      if (body.generationConfig.responseJsonSchema.properties.verdicts) {
+        verificationCalls++;
+        if (failure === 'unavailable') return new Response('', { status: 503 });
+        return Response.json({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{' }] } }] });
+      }
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(guide) }] } }] });
+    };
+    const result = await createGeminiResearcher(fakeFetch, {
+      GEMINI_API_KEY: 'fixture', TAVILY_API_KEY: 'fixture', SEARCH_PROVIDER: 'tavily',
+    })({ app: 'GitHub', scenario: 'Public SaaS', useCase: '' }, () => {});
+    assert.equal(verificationCalls, failure === 'unavailable' ? 2 : 1);
+    assert.match(result.validation, /Verification unavailable/);
+    assert.equal(result.approval.evidence, 'unverified');
+    assert.ok(result.steps.every((step) => step.evidence === 'unverified'));
+    assert.equal(result.steps[0].detail, guide.steps[0].detail);
+  }
 });
