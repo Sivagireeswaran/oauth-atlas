@@ -23,6 +23,19 @@ export function groundedSources(candidate: Candidate) {
   return sources;
 }
 
+function providerDomain(input: string, results: { url: string }[]): string {
+  try { return new URL(input).hostname.replace(/^www\./, ''); } catch { /* app name */ }
+  const key = input.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (key.length < 3) return '';
+  for (const result of results) {
+    const host = new URL(result.url).hostname.replace(/^www\./, '');
+    const labels = host.split('.');
+    const domain = labels.slice(-2).join('.');
+    if (labels.at(-2)?.replace(/[^a-z0-9]/g, '') === key) return domain;
+  }
+  return '';
+}
+
 function responseText(candidate: Candidate): string {
   if (candidate.finishReason !== 'STOP')
     throw new Error('Gemini response was incomplete or blocked.');
@@ -68,28 +81,27 @@ export function createGeminiResearcher(
       return candidate;
     }
     const useTavily = env.SEARCH_PROVIDER === 'tavily';
+    let domain = '';
     let research: Candidate;
     if (useTavily) {
       if (!env.TAVILY_API_KEY?.trim())
         throw Object.assign(new Error('Missing Tavily key'), { provider: 'tavily', status: 401 });
       progress('Searching provider documentation with Tavily...');
       const results: { url: string; title: string; content: string }[] = [];
-      for (const topic of [
-        'official developer OAuth app registration scopes redirect URI',
-        'official OAuth public distribution approval review requirements',
-      ]) {
+      async function search(query: string, domains?: string[]) {
         const response = await request('https://api.tavily.com/search', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + env.TAVILY_API_KEY.trim(),
+            Authorization: 'Bearer ' + env.TAVILY_API_KEY!.trim(),
           },
           body: JSON.stringify({
-            query: input.app + ' ' + topic,
+            query,
             search_depth: 'basic',
             max_results: 6,
             include_answer: false,
             include_raw_content: false,
+            ...(domains?.length ? { include_domains: domains } : {}),
           }),
           signal: AbortSignal.timeout(30000),
         });
@@ -101,31 +113,38 @@ export function createGeminiResearcher(
         const data = (await response.json()) as {
           results?: { url: string; title: string; content: string }[];
         };
-        results.push(
-          ...(data.results || []).filter((r) => typeof r.url === 'string' && safeUrl(r.url)),
-        );
+        results.push(...(data.results || []).filter((r) => typeof r.url === 'string' && safeUrl(r.url)));
       }
-      // Prioritize the provider's own domains only when the user supplied a website.
-      // Other search results remain available as context, not automatically authoritative.
-      let providerDomain = '';
-      try { providerDomain = new URL(input.app).hostname.replace(/^www\./, ''); } catch { /* app name */ }
-      if (providerDomain) results.sort((a, b) => {
-        const belongs = (url: string) => { const host = new URL(url).hostname; return host === providerDomain || host.endsWith('.' + providerDomain) ? 1 : 0; };
+      for (const topic of [
+        'official developer OAuth app registration scopes redirect URI',
+        'official OAuth public distribution approval review requirements',
+        'official MCP OAuth dynamic client registration connect AI assistant',
+      ]) {
+        await search(input.app + ' ' + topic);
+      }
+      // A domain-specific pass finds provider documentation that broad results can bury.
+      domain = providerDomain(input.app, results);
+      if (domain) {
+        await search(input.app + ' OAuth developer app MCP dynamic client registration documentation', [domain]);
+        results.sort((a, b) => {
+        const belongs = (url: string) => { const host = new URL(url).hostname; return host === domain || host.endsWith('.' + domain) ? 1 : 0; };
         return belongs(b.url) - belongs(a.url);
-      });
+        });
+      }
+      const uniqueResults = [...new Map(results.map((r) => [r.url, r])).values()];
       research = {
         finishReason: 'STOP',
         content: {
           parts: [
             {
               text: JSON.stringify(
-                results.map((r) => ({ ...r, content: String(r.content || '').slice(0, 12000) })),
+                uniqueResults.map((r) => ({ ...r, content: String(r.content || '').slice(0, 12000) })),
               ),
             },
           ],
         },
         groundingMetadata: {
-          groundingChunks: results.map((r) => ({ web: { uri: r.url, title: r.title } })),
+          groundingChunks: uniqueResults.map((r) => ({ web: { uri: r.url, title: r.title } })),
         },
       };
     } else {
@@ -164,6 +183,7 @@ export function createGeminiResearcher(
                 research: notes,
                 allowedSourceUrls: [...sources.keys()],
                 sourceTitles: Object.fromEntries(sources),
+                providerDomain: domain,
               }),
             },
           ],

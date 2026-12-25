@@ -27,6 +27,33 @@ test('Gemini URLs come only from grounding chunks, not model text', () => {
   assert.deepEqual([...urls.keys()], ['https://docs.example.com']);
 });
 
+test('Tavily searches official provider docs for MCP OAuth and dynamic registration', async () => {
+  const guide = structuredClone(library[0]);
+  const queries: any[] = [];
+  const official = 'https://help.wellfound.com/article/1221-connect-wellfound-reach-to-your-ai-assistant';
+  const fakeFetch: typeof fetch = async (url, init) => {
+    const target = String(url);
+    if (target.includes('api.tavily.com')) {
+      const body = JSON.parse(String(init?.body));
+      queries.push(body);
+      return Response.json({ results: [
+        { url: official, title: 'Wellfound Reach OAuth', content: 'Automatic OAuth and dynamic client registration.' },
+        ...guide.sources.map((s) => ({ url: s.url, title: s.title, content: s.note })),
+      ] });
+    }
+    if (target.includes('managed-auth.md')) return new Response('');
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.contents[0].parts[0].text.includes(official), true);
+    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(guide) }] } }] });
+  };
+  await createGeminiResearcher(fakeFetch, {
+    GEMINI_API_KEY: 'fixture', TAVILY_API_KEY: 'fixture', SEARCH_PROVIDER: 'tavily',
+  })({ app: 'Wellfound', scenario: 'Public SaaS', useCase: '' }, () => {});
+  assert.equal(queries.length, 4);
+  assert.ok(queries.some((q) => q.query.includes('MCP OAuth dynamic client registration')));
+  assert.deepEqual(queries[3].include_domains, ['wellfound.com']);
+});
+
 test('Gemini fixture flow uses search, structured synthesis and provenance validation', async () => {
   const guide = structuredClone(library[0]);
   const calls: Record<string, any>[] = [];

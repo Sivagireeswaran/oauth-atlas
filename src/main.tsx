@@ -722,7 +722,7 @@ function GuideView({
                           </span>
                           {s.actionUrl && (
                             <External href={s.actionUrl}>
-                              Open official page
+                              Open source page
                               <ArrowUpRight size={13} />
                             </External>
                           )}
