@@ -3,7 +3,7 @@ import { guideContentSchema, safeUrl, validateEvidence, type GuideContent, type 
 import { researchInstructions, synthesisInstructions } from './prompts';
 import type { Researcher } from './research';
 import { applyManagedCatalog, catalogMarkdown, catalogUrl, managedCatalogMatch } from './catalog';
-import { applyVerification, verificationInput, verificationInstructions, verdictSchema } from './verification';
+import { applyVerification, markClaimsUnverified, verificationInput, verificationInstructions, verdictSchema } from './verification';
 
 type Candidate = {
   finishReason?: string;
@@ -104,14 +104,14 @@ export function createGeminiResearcher(
     if (!key) throw new Error('GEMINI_API_KEY is not configured.');
     const model = env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
     if (!/^[a-z0-9.-]+$/.test(model)) throw new Error('Invalid Gemini model identifier.');
-    async function generate(body: Record<string, unknown>) {
+    async function generate(body: Record<string, unknown>, timeoutMs = 100_000) {
       const response = await request(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key! },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(100_000),
+          signal: AbortSignal.timeout(timeoutMs),
         },
       );
       if (!response.ok) {
@@ -245,25 +245,53 @@ export function createGeminiResearcher(
     });
     const content = guideContentSchema.parse(JSON.parse(responseText(synthesis)));
     guardMcpPublicSaas(content, input);
-    let verificationResult: { checked: number; downgraded: number };
+    let verificationResult = { checked: 0, downgraded: 0 };
+    let verificationUnavailable = false;
     if (useTavily) {
       progress('Checking guide claims against source excerpts with Gemini...');
       const verificationJsonSchema = z.toJSONSchema(verdictSchema);
       delete verificationJsonSchema.$schema;
-      const verification = await generate({
-        systemInstruction: { parts: [{ text: verificationInstructions }] },
-        contents: [{ role: 'user', parts: [{ text: JSON.stringify(verificationInput(content, excerpts, domain)) }] }],
-        generationConfig: {
-          maxOutputTokens: 4500,
-          responseMimeType: 'application/json',
-          responseJsonSchema: verificationJsonSchema,
-        },
-      });
-      verificationResult = applyVerification(content, JSON.parse(responseText(verification)), excerpts, domain);
+      let verified = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const verification = await generate({
+            systemInstruction: { parts: [{ text: verificationInstructions }] },
+            contents: [{ role: 'user', parts: [{ text: JSON.stringify(verificationInput(content, excerpts, domain)) }] }],
+            generationConfig: {
+              maxOutputTokens: 4500,
+              responseMimeType: 'application/json',
+              responseJsonSchema: verificationJsonSchema,
+            },
+          }, 20_000);
+          verificationResult = applyVerification(content, JSON.parse(responseText(verification)), excerpts, domain);
+          verified = true;
+          break;
+        } catch (error) {
+          const details = error && typeof error === 'object'
+            ? error as { status?: number; name?: string }
+            : {};
+          const retryable = [502, 503, 504].includes(details.status || 0) ||
+            ['TimeoutError', 'AbortError', 'TypeError'].includes(details.name || '');
+          console.warn('OAuth Atlas verification unavailable', {
+            stage: 'verification',
+            category: retryable ? 'temporary' : 'invalid_or_rejected',
+            status: typeof details.status === 'number' ? details.status : undefined,
+            attempt: attempt + 1,
+          });
+          if (!retryable || attempt === 1) break;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+      if (!verified) {
+        verificationUnavailable = true;
+        progress('Verification unavailable. Saving a draft with claims marked unverified...');
+        verificationResult = markClaimsUnverified(content);
+      }
     } else {
-      // Grounding URLs do not contain source excerpts. Do not treat model text as evidence.
+      // Google grounding supplies URLs without source excerpts.
+      verificationUnavailable = true;
       progress('Marking claims unverified because Google grounding lacks source excerpts...');
-      verificationResult = applyVerification(content, { verdicts: [] }, excerpts);
+      verificationResult = markClaimsUnverified(content);
     }
     if (useTavily) {
       try {
@@ -290,13 +318,17 @@ export function createGeminiResearcher(
       validation:
         'AI-researched draft using Gemini and ' +
         (useTavily ? 'Tavily' : 'Google Search') +
-        `. ${verificationResult.checked} claims checked against retrieved source excerpts; ${verificationResult.downgraded} downgraded. Full-page factual review and authenticated setup remain untested.`,
+        (verificationUnavailable
+          ? '. Verification unavailable; claims marked unverified where applicable. Human review required. No authenticated setup was tested.'
+          : `. ${verificationResult.checked} claims checked against retrieved source excerpts; ${verificationResult.downgraded} downgraded. Full-page factual review and authenticated setup remain untested.`),
       researchLog: [
         'Researched public documentation using ' +
           (useTavily ? 'Tavily search excerpts' : 'Google Search grounding') +
           '.',
         `Collected ${sources.size} grounded source URLs; used ${content.sources.length} in the guide.`,
-        `Checked ${verificationResult.checked} claims against retrieved source excerpts; downgraded ${verificationResult.downgraded}. This is not a full-page independent fact-check.`,
+        verificationUnavailable
+          ? `Verification unavailable; ${verificationResult.downgraded} claims marked unverified. Human review required.`
+          : `Checked ${verificationResult.checked} claims against source excerpts; downgraded ${verificationResult.downgraded}. This is not a full-page independent fact-check.`,
         'No provider account registration, consent grant, token exchange, or approval submission was performed.',
       ],
       ...(research.groundingMetadata?.searchEntryPoint?.renderedContent
