@@ -22,8 +22,9 @@ export function claimsToVerify(guide: GuideContent): ClaimPath[] {
   ];
 }
 
-export function verificationInput(guide: GuideContent, excerpts: Map<string, string>) {
+export function verificationInput(guide: GuideContent, excerpts: Map<string, string>, officialDomain = '') {
   return {
+    officialDomain,
     scenario: guide.scenario,
     useCase: guide.summary,
     sources: guide.sources.map((s) => ({ id: s.id, url: s.url, excerpt: (excerpts.get(s.url) || '').slice(0, 2500) })),
@@ -31,7 +32,19 @@ export function verificationInput(guide: GuideContent, excerpts: Map<string, str
   };
 }
 
-export function applyVerification(guide: GuideContent, raw: unknown, excerpts: Map<string, string>): { checked: number; downgraded: number } {
+// A domain match is a conservative provenance check, not proof of provider identity.
+export function isProviderSource(url: string, officialDomain: string): boolean {
+  if (!officialDomain) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    const domain = officialDomain.toLowerCase();
+    return host === domain || host.endsWith('.' + domain);
+  } catch {
+    return false;
+  }
+}
+
+export function applyVerification(guide: GuideContent, raw: unknown, excerpts: Map<string, string>, officialDomain = ''): { checked: number; downgraded: number } {
   const verdicts = verdictSchema.parse(raw).verdicts;
   const verdictByPath = new Map(verdicts.map((v) => [v.path, v]));
   const claims = claimsToVerify(guide);
@@ -42,14 +55,11 @@ export function applyVerification(guide: GuideContent, raw: unknown, excerpts: M
     const verdict = verdictByPath.get(claim.path);
     const cited = claim.sourceIds.map((id) => sources.get(id)).filter((s) => s !== undefined);
     const quote = verdict?.evidenceQuote.trim().replace(/\s+/g, ' ').toLowerCase() || '';
-    const quoteFound = quote.length >= 12 && cited.some((s) =>
-      (excerpts.get(s.url) || '').slice(0, 2500).replace(/\s+/g, ' ').toLowerCase().includes(quote),
+    const quoteFound = quote.length >= 12 && cited.some((source) =>
+      isProviderSource(source.url, officialDomain) &&
+      (excerpts.get(source.url) || '').slice(0, 2500).replace(/\s+/g, ' ').toLowerCase().includes(quote),
     );
-    const onlyAiGuides = cited.length > 0 && cited.every((s) =>
-      /AI.generated|OAuth Atlas/i.test(s.title) ||
-      /^(chatgpt\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|grok\.com)$/.test(new URL(s.url).hostname),
-    );
-    if (verdict?.supported && quoteFound && !onlyAiGuides) continue;
+    if (verdict?.supported && quoteFound) continue;
     downgraded++;
     if (claim.path === 'approval') {
       guide.approval = { text: 'Provider approval requirements for this scenario could not be verified from the retrieved documentation. Confirm with the provider.', evidence: 'unverified', sourceIds: [] };
