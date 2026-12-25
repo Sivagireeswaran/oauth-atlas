@@ -1,0 +1,31 @@
+{
+  "testedAt": "2026-12-25T14:46:34.546Z",
+  "app": "GitHub",
+  "job": {
+    "id": "028399cf-80bc-469d-aadb-2a8eb5ec5702",
+    "status": "complete",
+    "events": [
+      {
+        "message": "Research request accepted. Finding the provider and its OAuth path…",
+        "at": "2026-12-25T14:46:22.356Z"
+      },
+      {
+        "message": "Searching provider documentation with Tavily...",
+        "at": "2026-12-25T14:46:22.358Z"
+      },
+      {
+        "message": "Retrieved 12 source URLs. Building the guide with Gemini...",
+        "at": "2026-12-25T14:46:24.661Z"
+      },
+      {
+        "message": "Grounded citations checked. Saving the guide…",
+        "at": "2026-12-25T14:46:32.537Z"
+      },
+      {
+        "message": "Guide saved. Ready to read and share.",
+        "at": "2026-12-25T14:46:32.548Z"
+      }
+    ],
+    "guideId": "1defb8a0-c1d6-4027-9517-871286375046"
+  }
+}

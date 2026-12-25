@@ -1,0 +1,19 @@
+{
+  "id": "a8873ffa-72da-4948-92cf-d78c70341a7c",
+  "startedAt": "2026-12-25T14:06:00.317Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "app": "https://linear.app",
+  "status": "failed",
+  "events": [
+    {
+      "message": "Research request accepted. Finding the provider and its OAuth path…",
+      "at": "2026-12-25T14:06:00.261Z"
+    },
+    {
+      "message": "Searching provider documentation with Gemini and Google Search…",
+      "at": "2026-12-25T14:06:00.271Z"
+    }
+  ],
+  "error": "Gemini quota or rate limit reached. Check the free-tier limits in Google AI Studio and retry after they reset. The app will not switch to a paid provider."
+}

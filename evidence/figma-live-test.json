@@ -1,0 +1,232 @@
+{
+  "testedAt": "2026-12-25T14:48:24.616Z",
+  "job": {
+    "id": "e41b4c9f-a29a-4d82-acbf-7dab4e0036b7",
+    "status": "complete",
+    "events": [
+      {
+        "message": "Research request accepted. Finding the provider and its OAuth path…",
+        "at": "2026-12-25T14:48:15.537Z"
+      },
+      {
+        "message": "Searching provider documentation with Tavily...",
+        "at": "2026-12-25T14:48:15.538Z"
+      },
+      {
+        "message": "Retrieved 12 source URLs. Building the guide with Gemini...",
+        "at": "2026-12-25T14:48:17.688Z"
+      },
+      {
+        "message": "Grounded citations checked. Saving the guide…",
+        "at": "2026-12-25T14:48:22.671Z"
+      },
+      {
+        "message": "Guide saved. Ready to read and share.",
+        "at": "2026-12-25T14:48:22.681Z"
+      }
+    ],
+    "guideId": "e5b205d1-63b8-43d1-b601-2234ac925bba"
+  },
+  "guide": {
+    "name": "Figma",
+    "website": "https://www.figma.com",
+    "category": "Design & Prototyping",
+    "summary": "Integrate Figma OAuth to read design files across customer accounts using the REST API authorization code flow.",
+    "difficulty": "Moderate",
+    "oauthSupport": "confirmed",
+    "scenario": "Public SaaS",
+    "effort": {
+      "text": "Requires developer app configuration, scope justification, and public app review submission.",
+      "evidence": "estimate",
+      "sourceIds": [
+        "52321c-01",
+        "79c7d7-03",
+        "2f6d23-01"
+      ]
+    },
+    "approval": {
+      "text": "Public apps must be reviewed and approved by Figma before external users can authenticate.",
+      "evidence": "documented",
+      "sourceIds": [
+        "52321c-01",
+        "4d8b3c-00",
+        "2f6d23-01"
+      ]
+    },
+    "managed": {
+      "text": "Managed authentication availability is unverified; standard OAuth custom integration is documented.",
+      "evidence": "unverified",
+      "sourceIds": [
+        "3b0e69-00"
+      ]
+    },
+    "prerequisites": [
+      {
+        "text": "A Figma account with developer app creation permissions.",
+        "evidence": "documented",
+        "sourceIds": [
+          "3b0e69-00"
+        ]
+      },
+      {
+        "text": "Application callback URL configured to receive the authorization code.",
+        "evidence": "documented",
+        "sourceIds": [
+          "3b0e69-00",
+          "52321c-01"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "title": "Create a Developer App",
+        "detail": "Sign in to your Figma account and navigate to the Developer Apps page to create a new application, filling out the app name and description.",
+        "owner": "You",
+        "evidence": "documented",
+        "sourceIds": [
+          "3b0e69-00"
+        ],
+        "actionUrl": ""
+      },
+      {
+        "title": "Configure Redirect URLs",
+        "detail": "Add one or more redirect URLs corresponding to your application's callback routes for handling token exchanges.",
+        "owner": "You",
+        "evidence": "documented",
+        "sourceIds": [
+          "52321c-01",
+          "79c7d7-03"
+        ],
+        "actionUrl": ""
+      },
+      {
+        "title": "Select Scopes and Provide Reasoning",
+        "detail": "Select the required scopes (such as current_user:read and file_content:read) and provide justification for why your app needs each scope.",
+        "owner": "You",
+        "evidence": "documented",
+        "sourceIds": [
+          "79c7d7-03",
+          "2f6d23-01"
+        ],
+        "actionUrl": ""
+      },
+      {
+        "title": "Set App Visibility to Public",
+        "detail": "Choose public visibility so that external users across different customer accounts can authenticate with your application.",
+        "owner": "You",
+        "evidence": "documented",
+        "sourceIds": [
+          "52321c-01",
+          "79c7d7-03"
+        ],
+        "actionUrl": ""
+      },
+      {
+        "title": "Prepare Testing Instructions",
+        "detail": "Provide testing steps, login credentials, or a test trial URL for the Figma reviewer to verify app functionality.",
+        "owner": "Agent",
+        "evidence": "documented",
+        "sourceIds": [
+          "79c7d7-03",
+          "2f6d23-01"
+        ],
+        "actionUrl": ""
+      },
+      {
+        "title": "Submit for Review",
+        "detail": "Check the agreement checkbox and submit your public OAuth app for review and approval by Figma.",
+        "owner": "You",
+        "evidence": "documented",
+        "sourceIds": [
+          "4d8b3c-00",
+          "98dcd0-04"
+        ],
+        "actionUrl": ""
+      }
+    ],
+    "blockers": [
+      {
+        "title": "App Review Delay",
+        "resolution": "Ensure accurate testing instructions and per-scope reasoning are provided to prevent review rejections.",
+        "sourceIds": [
+          "79c7d7-03",
+          "2f6d23-01"
+        ]
+      },
+      {
+        "title": "Restricted Access During Draft",
+        "resolution": "While in draft mode, testing is restricted to the app owner and plan admins until published publicly.",
+        "sourceIds": [
+          "2f6d23-01",
+          "016b7f-03"
+        ]
+      }
+    ],
+    "agentCan": [
+      "Build the authorization URL and handle code exchange",
+      "Implement token refresh and scope-subset requests"
+    ],
+    "humanMust": [
+      "Create and configure the developer app on Figma",
+      "Select scopes and provide per-scope reasoning",
+      "Submit the app for public review and approval"
+    ],
+    "unknowns": [
+      "No authenticated setup or token exchange was attempted."
+    ],
+    "sources": [
+      {
+        "id": "3b0e69-00",
+        "title": "better-auth/docs/content/docs/authentication/figma.mdx at main · better-auth/better-auth · GitHub",
+        "url": "https://github.com/better-auth/better-auth/blob/main/docs/content/docs/authentication/figma.mdx",
+        "note": "Better Auth guide detailing Figma developer app creation and basic scope usage."
+      },
+      {
+        "id": "52321c-01",
+        "title": "OAuth apps | Developer Docs",
+        "url": "https://developers.figma.com/docs/rest-api/oauth-apps",
+        "note": "Official documentation covering OAuth app configuration and redirect URL restrictions."
+      },
+      {
+        "id": "79c7d7-03",
+        "title": "Re-publish OAuth Apps | Developer Docs",
+        "url": "https://developers.figma.com/docs/rest-api/republish-oauth-apps",
+        "note": "Details on scope selection, per-scope reasoning, and publishing configuration."
+      },
+      {
+        "id": "2f6d23-01",
+        "title": "oauth-setup-guides/guides/figma.json at main · ancha-p29/oauth-setup-guides · GitHub",
+        "url": "https://github.com/ancha-p29/oauth-setup-guides/blob/main/guides/figma.json",
+        "note": "Reference metadata for approval requirements and draft testing constraints."
+      },
+      {
+        "id": "4d8b3c-00",
+        "title": "Re-publish OAuth Apps | Developer Docs",
+        "url": "https://developers.figma.com/docs/rest-api/republish-oauth-apps?output=1",
+        "note": "App review guidelines and submission requirements for public apps."
+      },
+      {
+        "id": "98dcd0-04",
+        "title": "Publish apps to the Figma Community – Figma Learn - Help Center",
+        "url": "https://help.figma.com/hc/nl/articles/35074258201495-Publish-apps-to-the-Figma-Community",
+        "note": "Steps for submitting an app and community listing for review."
+      },
+      {
+        "id": "016b7f-03",
+        "title": "Authentication | cyber-figma",
+        "url": "https://cyberuni.github.io/cyber-figma/authentication",
+        "note": "Overview of PKCE support and draft testing limitations."
+      }
+    ],
+    "id": "e5b205d1-63b8-43d1-b601-2234ac925bba",
+    "origin": "live",
+    "researchedAt": "2026-12-25T14:48:22.671Z",
+    "validation": "AI-researched draft using Gemini and Tavily. Source provenance checked; factual accuracy needs human review. No authenticated setup was tested.",
+    "researchLog": [
+      "Researched public documentation using Tavily search excerpts.",
+      "Collected 12 grounded source URLs; used 7 in the guide.",
+      "Validated schema, citation references, and URLs against grounding metadata; this is not independent fact-checking.",
+      "No provider account registration, consent grant, token exchange, or approval submission was performed."
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "26437296-bd4d-4c26-9b2a-bd6150f20bcf",
+  "startedAt": "2026-12-23T08:47:08.293Z",
+  "provider": "https://linear.app",
+  "scenario": "Public SaaS",
+  "status": "blocked",
+  "httpStatus": 429,
+  "errorCode": "credit_balance_exhausted",
+  "errorType": "insufficient_quota",
+  "guideProduced": false,
+  "diagnostic": "A minimal Responses API request confirmed the credit exhaustion. No secrets or raw provider error messages were retained."
+}

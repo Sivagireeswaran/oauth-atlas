@@ -1,0 +1,206 @@
+{
+  "runAt": "2026-12-23T05:12:53.633Z",
+  "method": "Public HTTP GET with redirects, without cookies or credentials. Response availability is not claim verification.",
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "status": 200,
+      "finalUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app - GitHub Docs",
+      "bytes": 191404,
+      "sha256": "81c97309f251288f8db20bd8f8067be90abaa70ef5189fa34de3e8562f76f7d0",
+      "checkedAt": "2026-12-23T05:12:48.390Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.github.com/en/enterprise-cloud%40latest/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization",
+      "status": 200,
+      "finalUrl": "https://docs.github.com/en/enterprise-cloud@latest/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization",
+      "title": "Approving OAuth apps for your organization - GitHub Enterprise Cloud Docs",
+      "bytes": 238736,
+      "sha256": "e282951ee229d7b4f8fdaa46c47f9783718285160edfac229901075dc40f3713",
+      "checkedAt": "2026-12-23T05:12:48.793Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app",
+      "status": 200,
+      "finalUrl": "https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app",
+      "title": "Managed vs custom auth | Composio",
+      "bytes": 228635,
+      "sha256": "ce3802abfa2a873406ac985ca4292b4dfd2728b08d2eef36de5243c1e9ede27d",
+      "checkedAt": "2026-12-23T05:12:48.645Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "status": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/managed-auth",
+      "title": "Managed OAuth apps | Composio",
+      "bytes": 93232,
+      "sha256": "d6cd1065043bbeb63d5ae68d88a6f3249b5feeb390e3168ef53d5a0e55c7e2db",
+      "checkedAt": "2026-12-23T05:12:48.948Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.slack.dev/app-management/distribution/",
+      "status": 200,
+      "finalUrl": "https://docs.slack.dev/app-management/distribution/",
+      "title": "App lifecycle & distribution | Slack Developer Docs",
+      "bytes": 78857,
+      "sha256": "7924bafb533c717c92e1291e3e0d7081279026115f131bd2c329c5ca7ca7d7de",
+      "checkedAt": "2026-12-23T05:12:49.222Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "status": 200,
+      "finalUrl": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "title": "Installing via OAuth authorization code flow | Slack Developer Docs",
+      "bytes": 97977,
+      "sha256": "191fae9bc858a308e262cb9b98875ea6cbc2316738d381ae13332ca89bbfdb74",
+      "checkedAt": "2026-12-23T05:12:49.806Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://docs.slack.dev/developer-policy/",
+      "status": 200,
+      "finalUrl": "https://docs.slack.dev/developer-policy/",
+      "title": "Slack App Developer Policy | Slack Developer Docs",
+      "bytes": 52675,
+      "sha256": "696d4f730bdfe28bf17428c94c01bb68487fc673d9a0e8055671eddbec8912d3",
+      "checkedAt": "2026-12-23T05:12:49.797Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "status": 200,
+      "finalUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes?hl=pt-br",
+      "title": "Escolher escopos da API Gmail &nbsp;|&nbsp; Google for Developers",
+      "bytes": 186126,
+      "sha256": "d815e9cb98a06d80729f03133f95bee78866472d32c5215438ff04f66dd03a0c",
+      "checkedAt": "2026-12-23T05:12:50.350Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "status": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "title": "Restricted scope verification &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "bytes": 130152,
+      "sha256": "8e1c96d5a27a720e4a53f5fd8656626ecffe9bcee7b7d8e59f0f349927aa2d71",
+      "checkedAt": "2026-12-23T05:12:50.994Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance",
+      "status": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance",
+      "title": "Comply with OAuth 2.0 policies &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "bytes": 118851,
+      "sha256": "e6e85811f8175c9d80c83c1799599041b6915bc343250bebda865975e26f4c58",
+      "checkedAt": "2026-12-23T05:12:50.875Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.google.com/workspace/guides/create-credentials",
+      "status": 200,
+      "finalUrl": "https://developers.google.com/workspace/guides/create-credentials",
+      "title": "Create access credentials &nbsp;|&nbsp; Google Workspace &nbsp;|&nbsp; Google for Developers",
+      "bytes": 193751,
+      "sha256": "4f8f0f57e076836c64ef395d7fdb40abe8464fd76dcd71b094c8fbeccf094c4c",
+      "checkedAt": "2026-12-23T05:12:50.959Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "status": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview?hl=vi",
+      "title": "Tổng quan về trạng thái ứng dụng OAuth &nbsp;|&nbsp; App verification to use Google Authorization APIs &nbsp;|&nbsp; Google for Developers",
+      "bytes": 121170,
+      "sha256": "28a6ab35a47244b953b8434a520651d1f9ec536f97b5a66d9f6f0c03e7354fff",
+      "checkedAt": "2026-12-23T05:12:51.658Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "status": 200,
+      "finalUrl": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "title": "Create a public Notion integration",
+      "bytes": 208795,
+      "sha256": "e0bba6088d26b73ea8f7a946c1f1ea8e837b17927cd9740aad5c0d18a002ec46",
+      "checkedAt": "2026-12-23T05:12:51.852Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "status": 200,
+      "finalUrl": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "title": "Create a Notion OAuth integration for selected workspaces",
+      "bytes": 197268,
+      "sha256": "5b4eb86efcc9fee7933b6834d178c7385f70c33c18bb37a19a1bd8713469c2ef",
+      "checkedAt": "2026-12-23T05:12:51.924Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    },
+    {
+      "url": "https://developers.notion.com/guides/authorization/overview",
+      "status": 200,
+      "finalUrl": "https://developers.notion.com/guides/authorization/overview",
+      "title": "Notion API authorization",
+      "bytes": 449288,
+      "sha256": "cc61ad4ec8dc95967394e9c8a8b93d558e081c505c542e57e6525a06afb0d152",
+      "checkedAt": "2026-12-23T05:12:51.846Z",
+      "result": "Public response retrieved; content not automatically fact-checked."
+    }
+  ],
+  "setupEntries": [
+    {
+      "provider": "GitHub",
+      "url": "https://github.com/settings/applications/new",
+      "status": 200,
+      "finalUrl": "https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fsettings%2Fapplications%2Fnew",
+      "title": "Sign in to GitHub · GitHub",
+      "bytes": 46135,
+      "sha256": "e3711e071d8100320980071478d8ef6a3b68f63e05992be853335133b03a1a4c",
+      "checkedAt": "2026-12-23T05:12:52.652Z",
+      "result": "Public response retrieved; content not automatically fact-checked.",
+      "boundary": "Unauthenticated HTTP entry-point probe only. No browser interaction, registration, consent, token exchange, or approval."
+    },
+    {
+      "provider": "Slack",
+      "url": "https://api.slack.com/apps",
+      "status": 200,
+      "finalUrl": "https://api.slack.com/apps",
+      "title": "Slack API: Applications | Slack",
+      "bytes": 76335,
+      "sha256": "7d950785a38172bc6f71bce3a366ffa8a7a4da0af4057e4b95241e1afc33ef73",
+      "checkedAt": "2026-12-23T05:12:52.983Z",
+      "result": "Public response retrieved; content not automatically fact-checked.",
+      "boundary": "Unauthenticated HTTP entry-point probe only. No browser interaction, registration, consent, token exchange, or approval."
+    },
+    {
+      "provider": "Google",
+      "url": "https://console.cloud.google.com/",
+      "status": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/&followup=https://console.cloud.google.com/&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S721659622:1798002773227553",
+      "title": "Google Cloud Platform",
+      "bytes": 945880,
+      "sha256": "ef37e9b85fb123f0e4cf1c02213458a3240b5871eb41ab9a549c6e2a0aab1414",
+      "checkedAt": "2026-12-23T05:12:53.551Z",
+      "result": "Public response retrieved; content not automatically fact-checked.",
+      "boundary": "Unauthenticated HTTP entry-point probe only. No browser interaction, registration, consent, token exchange, or approval."
+    },
+    {
+      "provider": "Notion",
+      "url": "https://app.notion.com/profile/integrations",
+      "status": 200,
+      "finalUrl": "https://app.notion.com/profile/integrations",
+      "title": "Notion",
+      "bytes": 28087,
+      "sha256": "8583f691d03bdca11842461ed5bab839f67bd10aed6a26e107a132799ab97e51",
+      "checkedAt": "2026-12-23T05:12:53.632Z",
+      "result": "Public response retrieved; content not automatically fact-checked.",
+      "boundary": "Unauthenticated HTTP entry-point probe only. No browser interaction, registration, consent, token exchange, or approval."
+    }
+  ]
+}
