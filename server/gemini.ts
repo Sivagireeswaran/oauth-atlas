@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { guideContentSchema, safeUrl, validateEvidence } from '../shared/schema';
+import { guideContentSchema, safeUrl, validateEvidence, type GuideContent, type GenerationInput } from '../shared/schema';
 import { researchInstructions, synthesisInstructions } from './prompts';
 import type { Researcher } from './research';
 import { applyManagedCatalog, catalogMarkdown, catalogUrl, managedCatalogMatch } from './catalog';
@@ -34,6 +34,26 @@ function providerDomain(input: string, results: { url: string }[]): string {
     if (labels.at(-2)?.replace(/[^a-z0-9]/g, '') === key) return domain;
   }
   return '';
+}
+
+export function guardMcpPublicSaas(content: GuideContent, input: GenerationInput) {
+  if (input.scenario !== 'Public SaaS') return;
+  const path = content.steps.map((s) => s.detail + ' ' + s.title).join(' ');
+  const isMcpConnection = /MCP|Streamable HTTP/i.test(path) && /automatic OAuth|dynamic client registration|MCP/i.test(content.summary);
+  const hasOwnAppRegistration = content.steps.some((s) => /register|create/i.test(s.title) && /OAuth app|developer application|client ID/i.test(s.detail));
+  if (!isMcpConnection || hasOwnAppRegistration) return;
+  content.difficulty = 'Unknown';
+  content.approval = {
+    text: 'The cited MCP connection instructions do not establish whether a developer can register and launch a separate public SaaS OAuth app or whether provider review is required. Confirm this with Wellfound.',
+    evidence: 'unverified',
+    sourceIds: [],
+  };
+  content.effort = {
+    text: 'The documented MCP connection may be quick for an individual user. Time and effort to launch a separate public SaaS OAuth app are unverified.',
+    evidence: 'unverified',
+    sourceIds: [],
+  };
+  content.unknowns.push('MCP automatic OAuth connection does not establish public SaaS app registration or provider approval requirements.');
 }
 
 function responseText(candidate: Candidate): string {
@@ -196,6 +216,7 @@ export function createGeminiResearcher(
       },
     });
     const content = guideContentSchema.parse(JSON.parse(responseText(synthesis)));
+    guardMcpPublicSaas(content, input);
     if (useTavily) {
       try {
         const response = await request(catalogMarkdown, { signal: AbortSignal.timeout(10000) });

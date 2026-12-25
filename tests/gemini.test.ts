@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGeminiResearcher, groundedSources } from '../server/gemini';
+import { createGeminiResearcher, groundedSources, guardMcpPublicSaas } from '../server/gemini';
 import { getResearchConfig } from '../server/provider';
 import { researchErrorMessage } from '../server/errors';
 import { library } from '../shared/library';
@@ -52,6 +52,18 @@ test('Tavily searches official provider docs for MCP OAuth and dynamic registrat
   assert.equal(queries.length, 4);
   assert.ok(queries.some((q) => q.query.includes('MCP OAuth dynamic client registration')));
   assert.deepEqual(queries[3].include_domains, ['wellfound.com']);
+});
+
+test('MCP connection guidance cannot stand in for public SaaS app approval', () => {
+  const guide = structuredClone(library[0]);
+  guide.summary = 'Connect Wellfound through its MCP server with automatic OAuth.';
+  guide.steps = [{ title: 'Connect MCP server', detail: 'Add a remote Streamable HTTP server.', owner: 'You', evidence: 'documented', sourceIds: [guide.sources[0].id], actionUrl: '' }];
+  guide.approval = { text: 'No provider review needed.', evidence: 'documented', sourceIds: [guide.sources[0].id] };
+  guardMcpPublicSaas(guide, { app: 'Wellfound', scenario: 'Public SaaS', useCase: '' });
+  assert.equal(guide.difficulty, 'Unknown');
+  assert.equal(guide.approval.evidence, 'unverified');
+  assert.match(guide.approval.text, /separate public SaaS OAuth app/);
+  assert.equal(guide.effort.evidence, 'unverified');
 });
 
 test('Gemini fixture flow uses search, structured synthesis and provenance validation', async () => {
