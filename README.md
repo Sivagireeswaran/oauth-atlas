@@ -19,7 +19,7 @@ On Windows PowerShell, use `npm.cmd` and `Copy-Item .env.example .env`. Do not o
 
 Open **http://localhost:3000**. The curated library works without an API key. After changing environment variables, restart the server and refresh the browser.
 
-**Free-tier setup:** create a Gemini API key in [Google AI Studio](https://aistudio.google.com/api-keys), keep the project on the Free tier, and set `RESEARCH_PROVIDER=gemini` and `GEMINI_API_KEY` in `.env`. The default model is `gemini-2.5-flash-lite`. Google's [pricing page](https://aistudio.google.com/docs/pricing#gemini-2.5-flash-lite) currently lists free text generation and Search grounding for this model; actual quotas and eligibility depend on your project and can change. Each guide uses two model calls. Exhausted quotas produce an error, never an automatic switch to a paid provider. Free-tier content may be used to improve Google's products: only supply public app requirements.
+**Free-tier setup:** create a Gemini API key in [Google AI Studio](https://aistudio.google.com/api-keys), keep the project on the Free tier, and set `RESEARCH_PROVIDER=gemini` and `GEMINI_API_KEY` in `.env`. The default model is `gemini-2.5-flash-lite`. Google's [pricing page](https://aistudio.google.com/docs/pricing#gemini-2.5-flash-lite) currently lists free text generation and Search grounding for this model; actual quotas and eligibility depend on your project and can change. The Tavily workflow uses two Gemini calls for synthesis and claim verification, plus up to four Tavily searches. Google grounding uses two Gemini calls for research and synthesis and cannot verify claims against source excerpts. Exhausted quotas produce an error, never an automatic switch to a paid provider. Free-tier content may be used to improve Google's products: only supply public app requirements.
 
 OpenAI remains optional: set `RESEARCH_PROVIDER=openai` and supply a funded `OPENAI_API_KEY`. A ChatGPT subscription does not supply API credits. The app cannot determine whether a Google project has paid billing enabled, so verify the tier in AI Studio if you want zero billing.
 
@@ -39,8 +39,12 @@ Both commands use one Node server: Express serves the API and Vite development m
 | `OPENAI_MODEL`           | Defaults to `gpt-4.1`; must support Responses web search and structured outputs. |
 | `PORT`                   | Defaults to `3000`.                                                              |
 | `DATA_DIR`               | Generated guide JSON files; defaults to `./data`.                                |
-| `GENERATION_ACCESS_CODE` | Optional demo password required to spend API credits. Guides remain public.      |
+| `GENERATION_ACCESS_CODE` | Optional demo access code for generation. The example value is public.          |
 | `TRUST_PROXY_HOPS`       | Optional exact trusted reverse-proxy hop count. Leave unset locally.             |
+
+## Demo access code
+
+The public example code is in [`.env.example`](.env.example) under `GENERATION_ACCESS_CODE`. Enter it in the **Demo access code** field when researching an app. Read-only guides remain public. For a private deployment, replace the example value with a secret in the server environment and share it separately. Never commit API keys or a private code.
 
 ## Try the experience
 
@@ -65,13 +69,14 @@ Checklist progress is private to the browser. Sharing a guide shares its content
 
 ```text
 React form → POST /api/research → bounded background job
-  → Gemini + Google Search, or OpenAI Responses + web_search
+  → Tavily search excerpts + Gemini, Google Search grounding, or OpenAI web_search
   → structured-output synthesis using the research notes
+  → Tavily excerpt verification with Gemini and conservative provider-domain checks
   → Zod + citation-reference + URL-provenance validation
   → atomic JSON save → stable /guides/:id URL + Markdown export
 ```
 
-This is one agent workflow with two model calls, not a claim of multiple independent researchers. A separate synthesis pass keeps the structured guide constrained to the collected research. OpenAI tool sources/citation annotations or Gemini grounding chunks supply the URL allowlist; URLs from model prose do not. The synthesis cannot invent citation IDs or source/action URLs absent from that allowlist. This checks provenance, **not entailment or factual accuracy**. Prefer official sources is a prompt policy, not a guaranteed domain classifier. Google search suggestions, when returned, are preserved and shown in a sandboxed iframe without script or same-origin permissions. Grounded links may be Google redirect URLs; these are preserved rather than replaced with guessed direct URLs.
+This is one agent workflow with separate research, synthesis and verification stages, not multiple independent researchers. A separate synthesis pass keeps the structured guide constrained to the collected research. OpenAI tool sources/citation annotations or Gemini grounding chunks supply the URL allowlist; URLs from model prose do not. The synthesis cannot invent citation IDs or source/action URLs absent from that allowlist. This checks provenance, **not entailment or factual accuracy**. For Tavily, documented claims also need a matching quote from the inferred provider domain. Domain matching is a heuristic and may reject legitimate documentation hosted elsewhere. Google grounding provides URLs without source excerpts, so claims are marked unverified in that mode. OpenAI uses its own research path and does not use the Tavily excerpt verifier. Google search suggestions, when returned, are preserved and shown in a sandboxed iframe without script or same-origin permissions. Grounded links may be Google redirect URLs; these are preserved rather than replaced with guessed direct URLs.
 
 The agent researches and prepares a plan. It cannot authenticate provider accounts, fill private console forms, create credentials, grant consent, or submit approval requests. We probed public setup entry points and stopped at the authentication boundary. See [the evidence record](evidence/VALIDATION.md).
 
@@ -88,11 +93,11 @@ npm run verify:sources
 - Backend tests cover guide/citation invariants, missing configuration, malformed requests, access control, generation failure, concurrency limits, export, and disk persistence across app instances. Model calls are **mocked** in these tests.
 - Playwright uses the actual production build on port 3100, checks desktop/mobile navigation, filtering, checklist persistence, export, absent-key behavior, recovery states, and captures screenshots.
 - Source checks record HTTP status, redirects, title, content hash, and check time. A 200 response establishes availability only. Substantive source review is documented separately.
-- A real unfamiliar-app generation was attempted with OpenAI, which returned HTTP 429, `credit_balance_exhausted` / `insufficient_quota`; no live guide was produced. Gemini was subsequently added as a free-tier alternative and verified with fixture API responses. A real Gemini generation still requires a key and must be tested before submission. No authenticated provider setup has been validated.
+- Live generation succeeded for [Linear](https://oauth-atlas-chi.vercel.app/guides/eef2e66d-b6a9-45fb-9e7a-850f41d48c18) and [Dropbox](https://oauth-atlas-chi.vercel.app/guides/4b2d353f-c51f-4bc9-b043-40a93049e8fc). The Dropbox run checked 11 claims and downgraded 6. See the [evidence record](evidence/VALIDATION.md) for limitations. No authenticated provider setup has been validated.
 
 ## Deploy and share
 
-On Vercel, the Vite frontend uses an Express function and a private Vercel Blob store for generated guides. Research runs within the request; configure Gemini and Tavily keys as server environment variables and connect the Blob store. The function uses a 300-second maximum. A successful health check is `GET /api/health`. Rate limits are per function instance, not a distributed quota. For local development the app uses the filesystem and an in-memory job queue.
+On Vercel, the Vite frontend uses an Express function and a private Vercel Blob store for generated guides. Research runs within the request; configure Gemini and Tavily keys as server environment variables and connect the Blob store. Set `GENERATION_ACCESS_CODE` to require a demo code for generation. The example code is public, so it does not secure API spending. Use a private value and share it separately if you need access control. The function uses a 300-second maximum. A successful health check is `GET /api/health`. Rate limits are per function instance, not a distributed quota. For local development the app uses the filesystem and an in-memory job queue.
 
 A Dockerfile is included:
 
@@ -117,5 +122,5 @@ The Docker volume keeps local container guides across restarts. Vercel deploymen
 `src/` UI · `shared/library.ts` curated guides · `shared/schema.ts` validation contract · `server/provider.ts` provider selection · `server/research.ts` OpenAI agent · `server/gemini.ts` Gemini agent · `server/app.ts` API · `server/store.ts` persistence · `tests/` checks · `evidence/` source records and screenshots.
 
 ## Tavily research mode
-The current configuration uses SEARCH_PROVIDER=tavily. Add TAVILY_API_KEY alongside the existing GEMINI_API_KEY. This mode uses two basic Tavily searches and one Gemini structured-output call per guide, with no Google Search tool. Source excerpts are untrusted input; cited URLs must appear in Tavily results. Live validation is pending a Tavily key. Previous Google-grounding instructions above describe the optional legacy mode.
+The example uses `SEARCH_PROVIDER=tavily`. Set `TAVILY_API_KEY` alongside `GEMINI_API_KEY`. This mode makes three broad searches and, when a provider domain is identified, one domain-specific search. The results are treated as untrusted input. Google grounding is an optional legacy mode with limited verification.
 
