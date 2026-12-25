@@ -4,6 +4,9 @@ import { createGeminiResearcher, groundedSources, guardMcpPublicSaas } from '../
 import { getResearchConfig } from '../server/provider';
 import { researchErrorMessage } from '../server/errors';
 import { library } from '../shared/library';
+import { applyVerification, claimsToVerify } from '../server/verification';
+
+const allSupported = (guide: typeof library[number]) => ({ verdicts: claimsToVerify(guide).map((c) => ({ path: c.path, supported: true, reason: 'Fixture excerpt supports claim.', evidenceQuote: 'Fixture excerpt supports claim.' })) });
 
 test('explicit Gemini selection never falls back to an existing OpenAI key', () => {
   const config = getResearchConfig({ RESEARCH_PROVIDER: 'gemini', OPENAI_API_KEY: 'fixture' });
@@ -43,8 +46,10 @@ test('Tavily searches official provider docs for MCP OAuth and dynamic registrat
     }
     if (target.includes('managed-auth.md')) return new Response('');
     const body = JSON.parse(String(init?.body));
-    assert.equal(body.contents[0].parts[0].text.includes(official), true);
-    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(guide) }] } }] });
+    if (body.generationConfig.responseJsonSchema.properties.steps)
+      assert.equal(body.contents[0].parts[0].text.includes(official), true);
+    const result = body.generationConfig.responseJsonSchema.properties.verdicts ? allSupported(guide) : guide;
+    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(result) }] } }] });
   };
   await createGeminiResearcher(fakeFetch, {
     GEMINI_API_KEY: 'fixture', TAVILY_API_KEY: 'fixture', SEARCH_PROVIDER: 'tavily',
@@ -68,6 +73,33 @@ test('MCP connection guidance cannot stand in for public SaaS app approval', () 
   assert.equal(guide.steps.some((s) => /Save and Connect|Configure Server Details/.test(s.title)), false);
 });
 
+test('verification removes unsupported precise effort, broad scope, and approval claims', () => {
+  const guide = structuredClone(library[0]);
+  guide.name = 'Linear';
+  guide.effort = { text: '15 minutes to launch.', evidence: 'estimate', sourceIds: [] };
+  guide.approval = { text: 'No review required.', evidence: 'documented', sourceIds: [guide.sources[0].id] };
+  guide.steps[0].detail = 'Request the broad write scope.';
+  const verdicts = claimsToVerify(guide).map((c) => ({ path: c.path, supported: !['effort', 'approval', 'steps.0'].includes(c.path), reason: 'Fixture assessment', evidenceQuote: '' }));
+  const result = applyVerification(guide, { verdicts }, new Map());
+  assert.ok(result.downgraded >= 3);
+  assert.equal(guide.effort.evidence, 'unverified');
+  assert.doesNotMatch(guide.effort.text, /15 minutes/);
+  assert.equal(guide.approval.evidence, 'unverified');
+  assert.doesNotMatch(guide.approval.text, /No review/);
+  assert.equal(guide.steps[0].evidence, 'unverified');
+  assert.doesNotMatch(guide.steps[0].detail, /broad write/);
+});
+
+test('a positive verdict needs a quote from its cited excerpt', () => {
+  const guide = structuredClone(library[0]);
+  guide.approval = { text: 'No provider review required.', evidence: 'documented', sourceIds: [guide.sources[0].id] };
+  const approvalSource = guide.sources.find((s) => s.id === guide.approval.sourceIds[0]);
+  assert.ok(approvalSource);
+  const verdicts = [{ path: 'approval', supported: true, reason: 'Fixture', evidenceQuote: 'Provider review is not required' }];
+  applyVerification(guide, { verdicts }, new Map([[approvalSource.url, 'This page explains OAuth app registration.']]));
+  assert.equal(guide.approval.evidence, 'unverified');
+});
+
 test('Gemini fixture flow uses search, structured synthesis and provenance validation', async () => {
   const guide = structuredClone(library[0]);
   const calls: Record<string, any>[] = [];
@@ -89,7 +121,7 @@ test('Gemini fixture flow uses search, structured synthesis and provenance valid
               searchEntryPoint: { renderedContent: '<div>Google search suggestions</div>' },
             },
           }
-        : { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(guide) }] } };
+        : { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(calls.length === 2 ? guide : allSupported(guide)) }] } };
     return Response.json({ candidates: [candidate] });
   };
   const researcher = createGeminiResearcher(fakeFetch, { GEMINI_API_KEY: 'fixture-key' });
@@ -97,10 +129,11 @@ test('Gemini fixture flow uses search, structured synthesis and provenance valid
     { app: 'GitHub', scenario: 'Public SaaS', useCase: '' },
     () => {},
   );
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.deepEqual(calls[0].tools, [{ google_search: {} }]);
   assert.equal(calls[1].generationConfig.responseMimeType, 'application/json');
   assert.ok(calls[1].generationConfig.responseJsonSchema.properties.steps);
+  assert.ok(calls[2].generationConfig.responseJsonSchema.properties.verdicts);
   assert.equal(result.origin, 'live');
   assert.match(result.validation, /Gemini/);
   assert.equal(result.searchSuggestionsHtml, '<div>Google search suggestions</div>');

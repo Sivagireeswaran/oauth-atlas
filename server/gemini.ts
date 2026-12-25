@@ -3,6 +3,7 @@ import { guideContentSchema, safeUrl, validateEvidence, type GuideContent, type 
 import { researchInstructions, synthesisInstructions } from './prompts';
 import type { Researcher } from './research';
 import { applyManagedCatalog, catalogMarkdown, catalogUrl, managedCatalogMatch } from './catalog';
+import { applyVerification, verificationInput, verificationInstructions, verdictSchema } from './verification';
 
 type Candidate = {
   finishReason?: string;
@@ -60,7 +61,7 @@ export function guardMcpPublicSaas(content: GuideContent, input: GenerationInput
     evidence: 'unverified',
     sourceIds: [],
   };
-  content.prerequisites = [{ text: 'Confirm whether your product needs a Wellfound recruiter MCP connection or a separate provider OAuth app for your users.', evidence: 'unverified', sourceIds: [] }];
+  content.prerequisites = [{ text: 'Confirm whether your product needs an MCP connection or a separate provider OAuth app for your users.', evidence: 'unverified', sourceIds: [] }];
   content.steps = [
     {
       title: 'Choose the product and connection type',
@@ -74,7 +75,7 @@ export function guardMcpPublicSaas(content: GuideContent, input: GenerationInput
     },
     {
       title: 'Prepare a test plan',
-      detail: 'An agent can prepare redirect URI, least-privilege scope, consent, and token-flow checks after Wellfound confirms the supported integration route.',
+      detail: 'An agent can prepare redirect URI, least-privilege scope, consent, and token-flow checks after the provider confirms the supported integration route.',
       owner: 'Agent', evidence: 'unverified', sourceIds: [], actionUrl: '',
     },
   ];
@@ -126,6 +127,7 @@ export function createGeminiResearcher(
       return candidate;
     }
     const useTavily = env.SEARCH_PROVIDER === 'tavily';
+    const excerpts = new Map<string, string>();
     let domain = '';
     let research: Candidate;
     if (useTavily) {
@@ -177,6 +179,7 @@ export function createGeminiResearcher(
         });
       }
       const uniqueResults = [...new Map(results.map((r) => [r.url, r])).values()];
+      for (const result of uniqueResults) excerpts.set(result.url, String(result.content || '').slice(0, 12000));
       research = {
         finishReason: 'STOP',
         content: {
@@ -242,6 +245,19 @@ export function createGeminiResearcher(
     });
     const content = guideContentSchema.parse(JSON.parse(responseText(synthesis)));
     guardMcpPublicSaas(content, input);
+    progress('Checking guide claims against source excerpts with Gemini...');
+    const verificationJsonSchema = z.toJSONSchema(verdictSchema);
+    delete verificationJsonSchema.$schema;
+    const verification = await generate({
+      systemInstruction: { parts: [{ text: verificationInstructions }] },
+      contents: [{ role: 'user', parts: [{ text: JSON.stringify(verificationInput(content, excerpts)) }] }],
+      generationConfig: {
+        maxOutputTokens: 4500,
+        responseMimeType: 'application/json',
+        responseJsonSchema: verificationJsonSchema,
+      },
+    });
+    const verificationResult = applyVerification(content, JSON.parse(responseText(verification)), excerpts);
     if (useTavily) {
       try {
         const response = await request(catalogMarkdown, { signal: AbortSignal.timeout(10000) });
@@ -267,13 +283,13 @@ export function createGeminiResearcher(
       validation:
         'AI-researched draft using Gemini and ' +
         (useTavily ? 'Tavily' : 'Google Search') +
-        '. Source provenance checked; factual accuracy needs human review. No authenticated setup was tested.',
+        `. ${verificationResult.checked} claims checked against retrieved source excerpts; ${verificationResult.downgraded} downgraded. Full-page factual review and authenticated setup remain untested.`,
       researchLog: [
         'Researched public documentation using ' +
           (useTavily ? 'Tavily search excerpts' : 'Google Search grounding') +
           '.',
         `Collected ${sources.size} grounded source URLs; used ${content.sources.length} in the guide.`,
-        'Validated schema, citation references, and URLs against grounding metadata; this is not independent fact-checking.',
+        `Checked ${verificationResult.checked} claims against retrieved source excerpts; downgraded ${verificationResult.downgraded}. This is not a full-page independent fact-check.`,
         'No provider account registration, consent grant, token exchange, or approval submission was performed.',
       ],
       ...(research.groundingMetadata?.searchEntryPoint?.renderedContent
