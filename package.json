@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server/index.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && esbuild server/vercel-entry.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.js",
     "start": "tsx server/index.ts --production",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
@@ -32,6 +32,7 @@
     "@types/react-dom": "^19.0.0",
     "@types/supertest": "^6.0.0",
     "@vitejs/plugin-react": "^4.5.0",
+    "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "supertest": "^7.1.0",
     "typescript": "~5.8.3",
