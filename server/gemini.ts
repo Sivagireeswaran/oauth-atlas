@@ -245,19 +245,26 @@ export function createGeminiResearcher(
     });
     const content = guideContentSchema.parse(JSON.parse(responseText(synthesis)));
     guardMcpPublicSaas(content, input);
-    progress('Checking guide claims against source excerpts with Gemini...');
-    const verificationJsonSchema = z.toJSONSchema(verdictSchema);
-    delete verificationJsonSchema.$schema;
-    const verification = await generate({
-      systemInstruction: { parts: [{ text: verificationInstructions }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(verificationInput(content, excerpts)) }] }],
-      generationConfig: {
-        maxOutputTokens: 4500,
-        responseMimeType: 'application/json',
-        responseJsonSchema: verificationJsonSchema,
-      },
-    });
-    const verificationResult = applyVerification(content, JSON.parse(responseText(verification)), excerpts);
+    let verificationResult: { checked: number; downgraded: number };
+    if (useTavily) {
+      progress('Checking guide claims against source excerpts with Gemini...');
+      const verificationJsonSchema = z.toJSONSchema(verdictSchema);
+      delete verificationJsonSchema.$schema;
+      const verification = await generate({
+        systemInstruction: { parts: [{ text: verificationInstructions }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(verificationInput(content, excerpts, domain)) }] }],
+        generationConfig: {
+          maxOutputTokens: 4500,
+          responseMimeType: 'application/json',
+          responseJsonSchema: verificationJsonSchema,
+        },
+      });
+      verificationResult = applyVerification(content, JSON.parse(responseText(verification)), excerpts, domain);
+    } else {
+      // Grounding URLs do not contain source excerpts. Do not treat model text as evidence.
+      progress('Marking claims unverified because Google grounding lacks source excerpts...');
+      verificationResult = applyVerification(content, { verdicts: [] }, excerpts);
+    }
     if (useTavily) {
       try {
         const response = await request(catalogMarkdown, { signal: AbortSignal.timeout(10000) });
