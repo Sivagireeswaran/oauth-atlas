@@ -38,14 +38,12 @@ Backend tests exercise real Express routes and filesystem persistence using a fi
 
 See [screenshots](screenshots/) for desktop and mobile captures. Run the commands in the README to reproduce checks.
 
-## Required before submission
+## Live generation results
 
-1. Resolve the API credit blocker below and complete generation for an unfamiliar provider.
-2. Manually inspect at least three generated claims against their linked sources, including a review gate and a timing claim.
-3. Test an unsupported or ambiguous input; confirm uncertainty survives the synthesis stage.
-4. Deploy the server with the appropriate storage and generation access settings. Open a generated guide from another browser.
-5. Add the actual hosted URL and source-repository URL to the submission. This local implementation does not establish either public destination.
+On 2026-12-23, an OpenAI request returned HTTP 429 with `credit_balance_exhausted` / `insufficient_quota`. No guide was produced in that attempt. The app later added Gemini and Tavily.
 
-## Live API attempt after key configuration
+On 2026-12-25, the deployed app generated and saved a [Linear guide](https://oauth-atlas-chi.vercel.app/guides/eef2e66d-b6a9-45fb-9e7a-850f41d48c18) for a public SaaS that reads and creates issues. A manual comparison with [Linear’s OAuth documentation](https://linear.app/developers/oauth-2-0-authentication) identified an unsupported precise setup time and an overly broad write scope. Linear documents the narrower `issues:create` scope. The guide’s admin-approval claim also needs scenario-specific confirmation.
 
-On 2026-12-23, the server was restarted with the supplied key and accepted a real generation request for Linear (outside the curated library), for a public SaaS that reads and creates customer issues. The first model call failed with HTTP 429. A minimal diagnostic request confirmed `code: credit_balance_exhausted`, `type: insufficient_quota`. No generated guide was saved and no live-research success is claimed. The UI now distinguishes exhausted credits from temporary rate limiting. No further model calls were attempted after confirming this blocker. See [the sanitized run record](live-test-run.json).
+After the claim-verification change, a live [Dropbox guide](https://oauth-atlas-chi.vercel.app/guides/4b2d353f-c51f-4bc9-b043-40a93049e8fc) was generated for listing and uploading customer files. The UI reported 11 claims checked and 6 downgraded. Setup time was marked unverified. Some downgraded steps became generic, so a developer still needs to consult the [official OAuth guide](https://docs.dropboxapi.com/dropbox-api/docs/oauth). Its content-access section distinguishes App Folder from Full Dropbox. The 50-user review claim used a third-party source and remains unconfirmed here.
+
+The verification pass compares model judgments and quoted search excerpts. Domain matching is heuristic. Search snippets can omit context and a matching quote cannot establish the entire claim. These runs demonstrate generation and sharing; they do not establish a completed OAuth registration, token exchange, or provider approval.
