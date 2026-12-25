@@ -385,7 +385,7 @@ function App() {
                       </button>
                     ))}
                   </div>
-                  <span className="library-note">4 curated examples · built to grow</span>
+                  <span className="library-note">4 curated examples · latest research run shown per app and scenario</span>
                 </div>
                 <div className="guide-grid">
                   {filtered.map((g) => (

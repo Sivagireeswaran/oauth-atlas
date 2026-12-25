@@ -1,13 +1,22 @@
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { timingSafeEqual } from 'node:crypto';
-import { generationInput, type Job } from '../shared/schema';
+import { generationInput, type Guide, type Job } from '../shared/schema';
+import { visibleGuides } from '../shared/guide-list';
 import { toMarkdown } from '../shared/markdown';
 import { GuideStore } from './store';
 import type { Researcher } from './research';
 import { researchGuide, getResearchConfig } from './provider';
 import { researchErrorMessage } from './errors';
 import { BlobGuideStore } from './blob-store';
+import { guardMcpPublicSaas } from './gemini';
+
+function presentedGuide(guide: Guide): Guide {
+  if (guide.origin !== 'live' || guide.scenario !== 'Public SaaS') return guide;
+  const copy = structuredClone(guide);
+  guardMcpPublicSaas(copy, { app: copy.name, scenario: 'Public SaaS', useCase: '' });
+  return copy;
+}
 
 export function createApp(
   options: {
@@ -43,15 +52,17 @@ export function createApp(
       keyVariable: providerConfig.keyVariable,
     }),
   );
-  app.get('/api/guides', async (_req, res) => res.json(await store.all()));
+  app.get('/api/guides', async (_req, res) => res.json(visibleGuides((await store.all()).map(presentedGuide))));
   app.get('/api/guides/:id/export', async (req, res) => {
-    const guide = await store.get(req.params.id);
+    const saved = await store.get(req.params.id);
+    const guide = saved && presentedGuide(saved);
     if (!guide) return res.status(404).json({ error: 'Guide not found.' });
     res.setHeader('Content-Disposition', `attachment; filename="oauth-${guide.id}.md"`);
     return res.type('text/markdown').send(toMarkdown(guide));
   });
   app.get('/api/guides/:id', async (req, res) => {
-    const guide = await store.get(req.params.id);
+    const saved = await store.get(req.params.id);
+    const guide = saved && presentedGuide(saved);
     return guide ? res.json(guide) : res.status(404).json({ error: 'Guide not found.' });
   });
   const limiter = rateLimit({

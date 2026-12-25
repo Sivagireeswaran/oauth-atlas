@@ -64,6 +64,8 @@ test('MCP connection guidance cannot stand in for public SaaS app approval', () 
   assert.equal(guide.approval.evidence, 'unverified');
   assert.match(guide.approval.text, /separate public SaaS OAuth app/);
   assert.equal(guide.effort.evidence, 'unverified');
+  assert.equal(guide.steps[0].title, 'Choose the product and connection type');
+  assert.equal(guide.steps.some((s) => /Save and Connect|Configure Server Details/.test(s.title)), false);
 });
 
 test('Gemini fixture flow uses search, structured synthesis and provenance validation', async () => {

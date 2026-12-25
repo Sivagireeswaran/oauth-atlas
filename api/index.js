@@ -102,6 +102,18 @@ function validateEvidence(content, allowedUrls) {
     throw new Error("Confirmed OAuth requires sources.");
 }
 
+// shared/guide-list.ts
+function visibleGuides(guides) {
+  const curated = guides.filter((g) => g.origin === "library");
+  const latest = /* @__PURE__ */ new Map();
+  for (const guide of guides.filter((g) => g.origin === "live")) {
+    const key = `${guide.name.toLowerCase().replace(/[^a-z0-9]/g, "")}|${guide.scenario.toLowerCase()}`;
+    const previous = latest.get(key);
+    if (!previous || guide.researchedAt > previous.researchedAt || guide.researchedAt === previous.researchedAt && guide.id > previous.id) latest.set(key, guide);
+  }
+  return [...curated, ...[...latest.values()].sort((a, b) => b.researchedAt.localeCompare(a.researchedAt))];
+}
+
 // shared/markdown.ts
 function toMarkdown(g) {
   const cite = (ids) => ids.map((id) => {
@@ -820,9 +832,16 @@ function guardMcpPublicSaas(content, input) {
   const isMcpConnection = /MCP|Streamable HTTP/i.test(path2) && /automatic OAuth|dynamic client registration|MCP/i.test(content.summary);
   const hasOwnAppRegistration = content.steps.some((s) => /register|create/i.test(s.title) && /OAuth app|developer application|client ID/i.test(s.detail));
   if (!isMcpConnection || hasOwnAppRegistration) return;
+  const websiteHost = new URL(content.website).hostname.replace(/^www\./, "");
+  const officialSources = content.sources.filter((s) => {
+    const host = new URL(s.url).hostname;
+    return host === websiteHost || host.endsWith("." + websiteHost);
+  });
+  const cited = officialSources.map((s) => s.id);
+  content.summary = `${content.name} documents automatic OAuth for MCP clients; registration and approval of a separate public SaaS OAuth app remain unverified.`;
   content.difficulty = "Unknown";
   content.approval = {
-    text: "The cited MCP connection instructions do not establish whether a developer can register and launch a separate public SaaS OAuth app or whether provider review is required. Confirm this with Wellfound.",
+    text: `The cited MCP connection instructions do not establish whether a developer can register and launch a separate public SaaS OAuth app or whether provider review is required. Confirm this with ${content.name}.`,
     evidence: "unverified",
     sourceIds: []
   };
@@ -831,6 +850,33 @@ function guardMcpPublicSaas(content, input) {
     evidence: "unverified",
     sourceIds: []
   };
+  content.prerequisites = [{ text: "Confirm whether your product needs a Wellfound recruiter MCP connection or a separate provider OAuth app for your users.", evidence: "unverified", sourceIds: [] }];
+  content.steps = [
+    {
+      title: "Choose the product and connection type",
+      detail: "Review the provider\u2019s MCP connection instructions and decide whether an MCP client connection meets your use case or your users need a separate OAuth app.",
+      owner: "You",
+      evidence: cited.length ? "documented" : "unverified",
+      sourceIds: cited,
+      actionUrl: officialSources[0]?.url || ""
+    },
+    {
+      title: "Verify public app registration",
+      detail: `Ask ${content.name} whether third-party developers can register a separate OAuth app for public SaaS users, which scopes are available, and whether review or a partner agreement is required.`,
+      owner: "You",
+      evidence: "unverified",
+      sourceIds: [],
+      actionUrl: ""
+    },
+    {
+      title: "Prepare a test plan",
+      detail: "An agent can prepare redirect URI, least-privilege scope, consent, and token-flow checks after Wellfound confirms the supported integration route.",
+      owner: "Agent",
+      evidence: "unverified",
+      sourceIds: [],
+      actionUrl: ""
+    }
+  ];
   content.unknowns.push("MCP automatic OAuth connection does not establish public SaaS app registration or provider approval requirements.");
 }
 function responseText(candidate) {
@@ -1090,6 +1136,12 @@ var BlobGuideStore = class {
 };
 
 // server/app.ts
+function presentedGuide(guide) {
+  if (guide.origin !== "live" || guide.scenario !== "Public SaaS") return guide;
+  const copy = structuredClone(guide);
+  guardMcpPublicSaas(copy, { app: copy.name, scenario: "Public SaaS", useCase: "" });
+  return copy;
+}
 function createApp(options = {}) {
   const app = express();
   const store = options.store || (process.env.VERCEL ? new BlobGuideStore() : new GuideStore(process.env.DATA_DIR || "./data"));
@@ -1117,15 +1169,17 @@ function createApp(options = {}) {
       keyVariable: providerConfig.keyVariable
     })
   );
-  app.get("/api/guides", async (_req, res) => res.json(await store.all()));
+  app.get("/api/guides", async (_req, res) => res.json(visibleGuides((await store.all()).map(presentedGuide))));
   app.get("/api/guides/:id/export", async (req, res) => {
-    const guide = await store.get(req.params.id);
+    const saved = await store.get(req.params.id);
+    const guide = saved && presentedGuide(saved);
     if (!guide) return res.status(404).json({ error: "Guide not found." });
     res.setHeader("Content-Disposition", `attachment; filename="oauth-${guide.id}.md"`);
     return res.type("text/markdown").send(toMarkdown(guide));
   });
   app.get("/api/guides/:id", async (req, res) => {
-    const guide = await store.get(req.params.id);
+    const saved = await store.get(req.params.id);
+    const guide = saved && presentedGuide(saved);
     return guide ? res.json(guide) : res.status(404).json({ error: "Guide not found." });
   });
   const limiter = rateLimit({

@@ -136,6 +136,26 @@ test('mocked research persists a shareable guide across app instances (not live 
   const restored = await request(restarted).get(`/api/guides/${guide.id}`).expect(200);
   assert.equal(restored.body.name, 'Fixture provider');
 });
+
+test('saved MCP guide is presented with public SaaS uncertainty without regenerating', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'atlas-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const store = new GuideStore(directory);
+  const guide: Guide = {
+    ...structuredClone(library[0]), id: crypto.randomUUID(), origin: 'live',
+    name: 'Wellfound', scenario: 'Public SaaS',
+    summary: 'Connect Wellfound to an AI assistant with automatic OAuth through MCP.',
+    steps: [{ title: 'Configure server', detail: 'Add a remote MCP server.', owner: 'You', evidence: 'documented', sourceIds: [library[0].sources[0].id], actionUrl: '' }],
+  };
+  await store.save(guide);
+  const app = createApp({ store, configured: false });
+  const shown = (await request(app).get(`/api/guides/${guide.id}`).expect(200)).body;
+  assert.equal(shown.difficulty, 'Unknown');
+  assert.equal(shown.approval.evidence, 'unverified');
+  assert.equal(shown.steps[1].title, 'Verify public app registration');
+  const exported = await request(app).get(`/api/guides/${guide.id}/export`).expect(200);
+  assert.match(exported.text, /Verify public app registration/);
+});
 test('failed generation returns a recoverable error without leaking provider details', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'atlas-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

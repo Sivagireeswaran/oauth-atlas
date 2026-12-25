@@ -42,9 +42,16 @@ export function guardMcpPublicSaas(content: GuideContent, input: GenerationInput
   const isMcpConnection = /MCP|Streamable HTTP/i.test(path) && /automatic OAuth|dynamic client registration|MCP/i.test(content.summary);
   const hasOwnAppRegistration = content.steps.some((s) => /register|create/i.test(s.title) && /OAuth app|developer application|client ID/i.test(s.detail));
   if (!isMcpConnection || hasOwnAppRegistration) return;
+  const websiteHost = new URL(content.website).hostname.replace(/^www\./, '');
+  const officialSources = content.sources.filter((s) => {
+    const host = new URL(s.url).hostname;
+    return host === websiteHost || host.endsWith('.' + websiteHost);
+  });
+  const cited = officialSources.map((s) => s.id);
+  content.summary = `${content.name} documents automatic OAuth for MCP clients; registration and approval of a separate public SaaS OAuth app remain unverified.`;
   content.difficulty = 'Unknown';
   content.approval = {
-    text: 'The cited MCP connection instructions do not establish whether a developer can register and launch a separate public SaaS OAuth app or whether provider review is required. Confirm this with Wellfound.',
+      text: `The cited MCP connection instructions do not establish whether a developer can register and launch a separate public SaaS OAuth app or whether provider review is required. Confirm this with ${content.name}.`,
     evidence: 'unverified',
     sourceIds: [],
   };
@@ -53,6 +60,24 @@ export function guardMcpPublicSaas(content: GuideContent, input: GenerationInput
     evidence: 'unverified',
     sourceIds: [],
   };
+  content.prerequisites = [{ text: 'Confirm whether your product needs a Wellfound recruiter MCP connection or a separate provider OAuth app for your users.', evidence: 'unverified', sourceIds: [] }];
+  content.steps = [
+    {
+      title: 'Choose the product and connection type',
+      detail: 'Review the provider’s MCP connection instructions and decide whether an MCP client connection meets your use case or your users need a separate OAuth app.',
+      owner: 'You', evidence: cited.length ? 'documented' : 'unverified', sourceIds: cited, actionUrl: officialSources[0]?.url || '',
+    },
+    {
+      title: 'Verify public app registration',
+      detail: `Ask ${content.name} whether third-party developers can register a separate OAuth app for public SaaS users, which scopes are available, and whether review or a partner agreement is required.`,
+      owner: 'You', evidence: 'unverified', sourceIds: [], actionUrl: '',
+    },
+    {
+      title: 'Prepare a test plan',
+      detail: 'An agent can prepare redirect URI, least-privilege scope, consent, and token-flow checks after Wellfound confirms the supported integration route.',
+      owner: 'Agent', evidence: 'unverified', sourceIds: [], actionUrl: '',
+    },
+  ];
   content.unknowns.push('MCP automatic OAuth connection does not establish public SaaS app registration or provider approval requirements.');
 }
 
